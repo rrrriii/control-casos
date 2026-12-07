@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d3b6e">
 <title>Control de Casos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Casos">
 <style>
 :root{
   --azul:#0d3b6e; --azul2:#15528f; --azul3:#e8eff8; --azul4:#f4f7fb; --dorado:#c9a227;
@@ -311,7 +317,7 @@ details.calc[open] summary{margin-bottom:10px}
   <form class="gbus" onsubmit="event.preventDefault();go('/casos?t='+encodeURIComponent(this.q.value));this.q.blur()"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><input name="q" placeholder="Buscar por CUD, NUREJ, código o nombre…" autocomplete="off"></form>
   <div class="der">
     <button class="sync" id="sync" title="Sincronizar ahora" onclick="sincronizar()"><i></i><span></span></button>
-    <div class="usr"><div class="avatar" id="avatar">R</div><span id="usr">Abg. Ricardo</span></div>
+    <div class="usr"><div class="avatar" id="avatar">·</div><span id="usr"></span></div>
   </div>
 </header>
 <div class="wrap">
@@ -326,7 +332,20 @@ details.calc[open] summary{margin-bottom:10px}
 <input type="file" id="fileImp" accept=".json,application/json" hidden>
 
 <script>
-(function(){ var API='https://script.google.com/macros/s/AKfycbwibQStuCiml8NU1X72A11Eza_mKPE0rE7PHPyS__tFfSaDXHcCp6gRwIWapWwyMSbEUw/exec'; if(!API||API.indexOf('__')===0) return;
+(function(){ var API='https://script.google.com/macros/s/AKfycbwibQStuCiml8NU1X72A11Eza_mKPE0rE7PHPyS__tFfSaDXHcCp6gRwIWapWwyMSbEUw/exec'; var CLIENTE='';
+  var android=!!window.CasosApp, q=new URLSearchParams(location.search);
+  var k=(q.get('k')||'').replace(/[^A-Za-z0-9]/g,''), s=q.get('s')||''; if(!/^[A-Za-z0-9_-]{20,150}$/.test(s)) s='';
+  if(!android){
+    var cu=null; try{ cu=JSON.parse(localStorage.getItem('cc_cuenta')||'null'); }catch(e){}
+    if(k){ // enlace nuevo: si es de otro servidor, la copia local de la cuenta anterior no se mezcla
+      try{ if(cu && (cu.s||'')!==s) localStorage.removeItem('control_casos_ricardo_v1'); localStorage.setItem('cc_cuenta',JSON.stringify({k:k,s:s})); localStorage.removeItem('cc_instalando'); }catch(e){}
+      try{ history.replaceState(null,'',location.pathname+location.hash); }catch(e){}
+    } else if(cu && cu.k){ k=cu.k; s=cu.s||''; }
+    if(s) API='https://script.google.com/macros/s/'+s+'/exec';
+    if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) navigator.serviceWorker.register('sw.js').catch(function(){});
+  }
+  window.CC={api:API,k:k,s:s,cliente:CLIENTE,android:android};
+  if(!API||API.indexOf('__')===0) return;
   function mk(){ var ok,ko; var o=new Proxy({},{get:function(_,fn){
     if(fn==='withSuccessHandler') return function(f){ok=f;return o};
     if(fn==='withFailureHandler') return function(f){ko=f;return o};
@@ -343,8 +362,8 @@ const SEED = {"version": 2, "casos": [], "actuaciones": [], "plazosRef": [{"mate
 const CAMPOS = {"PF": ["Cliente", "Representamos a", "Contraparte", "Delito (tipo y artículo)", "CUD / N.° caso fiscal", "Fiscal y división", "Juez de Instrucción (control)", "Fecha denuncia / querella", "Notif. imputación formal", "Medidas cautelares", "Etapa actual", "Estado", "Notas / estrategia"], "PJ": ["Cliente", "Representamos a", "Contraparte", "Delito (tipo y artículo)", "Tipo de acción", "NUREJ / CUD", "Juzgado / Tribunal y expediente", "Juez / Presidente", "Medidas cautelares", "Etapa actual", "Estado", "Notas / estrategia"], "CI": ["Cliente", "Representamos a", "Contraparte", "Tipo de proceso", "Objeto / pretensión", "NUREJ", "Juzgado y expediente", "Juez", "Abogado contrario", "Etapa actual", "Estado", "Notas / estrategia"], "FA": ["Cliente", "Representamos a", "Contraparte", "Asunto", "Tipo de proceso", "NUREJ", "Juzgado y expediente", "Juez", "Abogado contrario", "Etapa actual", "Estado", "Notas / estrategia"], "LA": ["Cliente", "Representamos a", "Contraparte", "Asunto", "Instancia", "N.° de caso / NUREJ", "Juzgado / Jefatura", "Monto reclamado (Bs)", "Abogado contrario", "Etapa actual", "Estado", "Notas / estrategia"]};
 const LISTAS = {"Estado": ["Activo", "En espera", "Concluido", "Archivado"], "Plazo": ["Pendiente", "Cumplido", "No aplica"], "TipoAct": ["Escrito / memorial", "Audiencia", "Notificación", "Resolución", "Requerimiento fiscal", "Diligencia", "Plazo procesal", "Reunión con el cliente", "Otro"], "CalidadPenal": ["Víctima / denunciante", "Querellante", "Imputado / denunciado", "Acusado", "Tercero"], "CalidadCivil": ["Demandante", "Demandado", "Tercero", "Solicitante", "Por confirmar"], "CalidadLab": ["Trabajador", "Empleador", "Demandado", "Demandante"], "EtapaMP": ["Por presentar", "Denuncia / querella presentada", "Investigación preliminar", "Rechazo y objeción (arts. 304-305)", "Imputación formal (art. 302)", "Etapa preparatoria", "Excepciones / incidentes (art. 314)", "Salida alternativa", "Requerimiento conclusivo (art. 323)", "Sobreseimiento e impugnación", "Acusación presentada (pasa a juzgado)", "Archivo"], "Cautelar": ["Ninguna", "Medidas sustitutivas", "Detención domiciliaria", "Detención preventiva"], "Accion": ["Pública", "Privada", "Pública a instancia de parte"], "EtapaPJ": ["Por presentar", "Conciliación (acción privada, art. 377)", "Preparación de juicio (art. 340)", "Juicio oral", "Sentencia", "Apelación restringida", "Casación", "Ejecución de sentencia", "Concluido"], "TipoCivil": ["Ordinario", "Extraordinario", "Monitorio", "Ejecutivo", "Coactivo civil", "Voluntario", "Conciliación previa", "Medida preparatoria / cautelar", "Otro"], "EtapaCivil": ["Por presentar", "Conciliación previa", "Demanda presentada", "Admisión y citación", "Contestación / excepciones", "Audiencia preliminar", "Audiencia complementaria", "Sentencia", "Apelación", "Casación", "Ejecución", "Concluido"], "TipoFam": ["Divorcio / desvinculación", "Unión libre", "Asistencia familiar", "Guarda / tenencia", "Filiación", "Régimen de visitas", "Medidas de protección", "Otro"], "ProcFam": ["Ordinario", "Extraordinario", "Resolución inmediata", "Voluntario"], "EtapaFam": ["Por presentar", "Demanda presentada", "Admisión y citación", "Contestación", "Audiencia", "Sentencia", "Apelación", "Casación", "Ejecución", "Concluido"], "InstLab": ["Jefatura / Ministerio de Trabajo", "Juzgado de Trabajo y Seguridad Social", "Sala Social (apelación)", "Tribunal Supremo"], "TipoLab": ["Beneficios sociales", "Reincorporación", "Accidente de trabajo", "Inexistencia de relación laboral", "Otro"], "EtapaLab": ["Citación ante Jefatura de Trabajo", "Audiencia de conciliación (Jefatura)", "Por presentar demanda", "Demanda presentada", "Contestación", "Periodo de prueba", "Sentencia", "Apelación", "Casación", "Ejecución", "Concluido"], "Prefijo": ["PF", "PJ", "CI", "FA", "LA"], "Materia": ["Penal – Ministerio Público", "Penal – Juzgados", "Civil", "Familiar", "Laboral"]};
 const KEY = 'control_casos_ricardo_v1';
-const VERSION = 10;
-const TOKEN = (new URLSearchParams(location.search).get('k')||'').replace(/[^A-Za-z0-9]/g,'');
+const VERSION = 11;
+const TOKEN = (window.CC && CC.k) || '';
 
 const MAT = {
   PF:{nombre:'Penal – Ministerio Público', corto:'Penal – Fiscalía', id:'CUD / N.° caso fiscal', sel:{'Representamos a':'CalidadPenal','Medidas cautelares':'Cautelar','Etapa actual':'EtapaMP','Estado':'Estado'}, fechas:['Fecha denuncia / querella','Notif. imputación formal']},
@@ -394,7 +413,9 @@ const P = {
   calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
   chat:'<path d="M4 20l1.5-4A8 8 0 1 1 9 19.5z"/>',
   correo:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
-  nube:'<path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/>'
+  nube:'<path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/>',
+  llave:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>',
+  descarga:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>'
 };
 const ico = (n,st) => '<svg class="ico" viewBox="0 0 24 24"'+(st?' style="'+st+'"':'')+'>'+P[n]+'</svg>';
 
@@ -490,9 +511,9 @@ function sincronizar(){
 }
 function sinAcceso(){
   SYNC.bloq=true; estadoSync('err','Sin acceso');
-  DB=normalizar({version:2,casos:[],actuaciones:[],plazosRef:[]}); try{ localStorage.removeItem(KEY); }catch(e){}
+  DB=normalizar({version:2,casos:[],actuaciones:[],plazosRef:[]}); try{ localStorage.removeItem(KEY); if(window.CC&&!CC.android) localStorage.removeItem('cc_cuenta'); }catch(e){}
   $('#side').innerHTML=''; $('#bnav').innerHTML=''; $('#fab').style.display='none';
-  $('#main').innerHTML='<div class="vista" style="max-width:560px;margin-top:30px"><div class="tarjeta"><div class="cuerpo" style="padding:28px;text-align:center">'+ico('usuarios','width:44px;height:44px;color:#b0bec5')+'<h1 class="tit" style="margin-top:10px">Acceso no autorizado</h1><p class="muted">Este enlace no es válido o el acceso fue retirado.</p><p>Pida al titular un enlace personal nuevo.</p></div></div></div>';
+  $('#main').innerHTML='<div class="vista" style="max-width:560px;margin-top:30px"><div class="tarjeta"><div class="cuerpo" style="padding:28px;text-align:center">'+ico('usuarios','width:44px;height:44px;color:#b0bec5')+'<h1 class="tit" style="margin-top:10px">Acceso no autorizado</h1><p class="muted">Este enlace no es válido o el acceso fue retirado.</p><p>Pida al titular un enlace personal nuevo.</p>'+(window.CC&&!CC.android?'<button class="btn" onclick="location.href=APP_URL()">Usar otro enlace</button>':'')+'</div></div></div>';
 }
 const USR={nombre:'',dueno:false,usuarios:[]};
 function cargarUsuario(){
@@ -514,7 +535,7 @@ function menu(r){
     '<h4>Casos</h4>'+it('/casos','carpeta','Todos los casos',DB.casos.filter(activo).length)+Object.keys(MAT).map(mat).join('')+
     `<a href="#/nuevo" class="${on('/nuevo')}">${ico('mas')}<span>Registrar caso</span></a>`+
     '<h4>Registro</h4>'+it('/actuaciones','lista','Actuaciones')+it('/referencia','libro','Plazos de referencia')+
-    '<h4>Sistema</h4>'+it('/respaldo','disco','Respaldo de datos')+(SYNC.on?it('/calendario','agenda','Google Calendar')+it('/usuarios','usuarios','Usuarios'):'');
+    '<h4>Sistema</h4>'+it('/respaldo','disco','Respaldo de datos')+(SYNC.on?it('/calendario','agenda','Google Calendar')+it('/usuarios','usuarios','Usuarios'):'')+(ESTATICA?it('/cuenta','llave','Mi cuenta'):'');
   const b = (h,i,t,bd) => `<a href="#${h}" class="${on(h)||(h==='/casos'&&(r.startsWith('/caso/')||r.startsWith('/nuevo')||r.startsWith('/editar'))?'on':'')}">${ico(i)}<span>${t}</span>${bd?`<span class="bd">${bd}</span>`:''}</a>`;
   $('#bnav').innerHTML = b('/panel','panel','Inicio')+b('/agenda','agenda','Agenda',urg)+b('/casos','carpeta','Casos')+b('/actuaciones','lista','Actuaciones')+`<a href="javascript:void 0" onclick="abrirMenu()">${ico('menu')}<span>Más</span></a>`;
 }
@@ -571,7 +592,7 @@ function vPanel(){
   const conF=pend.filter(a=>a.vence);
   const venc=conF.filter(a=>dias(a.vence)<0).length, h=conF.filter(a=>dias(a.vence)===0).length, sem7=conF.filter(a=>{const d=dias(a.vence);return d>0&&d<=7;}).length;
   const urg=conF.filter(a=>dias(a.vence)<=1);
-  const nombre = !SYNC.on||USR.dueno ? ', Ricardo' : '';
+  const nombre = USR.nombre && !/@|^Titular$/.test(USR.nombre) ? ', '+USR.nombre.split(' ')[0] : '';
   return `<h1 class="tit">${saludo()}${nombre}</h1><p class="sub">Hoy es ${fl(iso(hoy()))}. ${urg.length?'Tiene '+urg.length+(urg.length===1?' plazo urgente.':' plazos urgentes.'):pend.length?'No hay plazos urgentes.':'No tiene plazos pendientes.'}</p>
   ${urg.length?`<div class="alerta"><span class="punto"></span><div>${urg.map(a=>`<div><a href="#/caso/${esc(a.caso)}/plazos">${esc(a.caso)}</a> · ${esc(a.desc)} <b>(${esc(sem(a).t)})</b></div>`).join('')}</div></div>`:''}
   <div class="kpis st">
@@ -782,12 +803,12 @@ function vUsuarios(){
   const aqui=location.origin+location.pathname, fuera=/^http/.test(location.protocol)&&!/google/.test(location.host);
   return `<div class="migas">Sistema › <b>Usuarios</b></div><h1 class="tit">Usuarios</h1>
   <p class="sub">Cada persona recibe su propio enlace. No necesita cuenta de Google: con abrir el enlace ya puede ver y editar los casos. Si quita un acceso, ese enlace deja de funcionar al instante.</p>
-  ${fuera&&USR.base!==aqui?`<div class="alerta info">${ico('info')}<div style="flex:1">Los enlaces personales todavía apuntan a otra dirección. ¿Usar esta página (<b>${esc(aqui)}</b>) como enlace de la aplicación?<div style="margin-top:8px"><button class="btn min" onclick="$('#uB').value='${jsq(aqui)}';fijarEnlace()">Usar esta dirección</button></div></div></div>`:''}
-  ${malBase&&!fuera?`<div class="alerta">${ico('alerta')}<div><b>Falta un paso.</b> Google no informó el enlace público de la app, por eso los enlaces personales no abren para los demás. Pegue abajo el enlace de su aplicación (Implementar → Gestionar implementaciones → copiar la URL que termina en <b>/exec</b>).</div></div>`:''}
-  <div class="tarjeta"><div class="cab"><h3>${ico('nube')} Enlace de la aplicación</h3></div><div class="cuerpo">
+  ${USR.instalable?'':fuera&&USR.base!==aqui?`<div class="alerta info">${ico('info')}<div style="flex:1">Los enlaces personales todavía apuntan a otra dirección. ¿Usar esta página (<b>${esc(aqui)}</b>) como enlace de la aplicación?<div style="margin-top:8px"><button class="btn min" onclick="$('#uB').value='${jsq(aqui)}';fijarEnlace()">Usar esta dirección</button></div></div></div>`:''}
+  ${!USR.instalable&&malBase&&!fuera?`<div class="alerta">${ico('alerta')}<div><b>Falta un paso.</b> Google no informó el enlace público de la app, por eso los enlaces personales no abren para los demás. Pegue abajo el enlace de su aplicación (Implementar → Gestionar implementaciones → copiar la URL que termina en <b>/exec</b>).</div></div>`:''}
+  ${USR.instalable?'':`<div class="tarjeta"><div class="cab"><h3>${ico('nube')} Enlace de la aplicación</h3></div><div class="cuerpo">
     <p class="muted" style="margin-top:0">Es la base de todos los enlaces personales. Normalmente es la dirección con la que usted abre la app.</p>
     <form style="display:flex;gap:8px;flex-wrap:wrap" onsubmit="event.preventDefault();fijarEnlace()"><input id="uB" value="${esc(USR.base||'')}" placeholder="https://script.google.com/macros/s/…/exec" style="flex:1;min-width:220px"><button class="btn ${malBase?'':'sec'}">${ico('check')} Guardar enlace</button></form>
-  </div></div>
+  </div></div>`}
   <div class="tarjeta"><div class="cab"><h3>${ico('usuarios')} Su enlace de titular</h3></div><div class="cuerpo">
     <p class="muted" style="margin-top:0">Úselo en su celular y guárdelo en favoritos. No lo comparta: da acceso completo.</p>
     <div class="idbox" style="max-width:100%"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw">${esc(USR.enlaceTitular||'')}</b><button title="Copiar" onclick="copiar(USR.enlaceTitular)">${ico('copiar','width:15px;height:15px')}</button></div>
@@ -800,7 +821,7 @@ function vUsuarios(){
   </div>${lista.length?'':'<div class="vacio">Todavía no dio acceso a nadie.</div>'}</div>`;
 }
 function fijarEnlace(){ toast('Guardando…'); google.script.run.withSuccessHandler(u=>{ Object.assign(USR,u); render(false); toast('Enlace guardado. Los enlaces personales ya usan esta dirección.'); }).withFailureHandler(x=>toast(String(x&&x.message||x))).fijarEnlace(TOKEN,$('#uB').value); }
-function textoInv(u){ return 'Hola '+u.nombre+', le di acceso a Control de Casos. Este es su enlace personal (no lo comparta): '+u.enlace; }
+function textoInv(u){ return 'Hola '+u.nombre+', le di acceso a Control de Casos. Abra este enlace (no necesita cuenta de Google) y, si quiere, instale la app desde ahí. Es personal, no lo comparta: '+u.enlace; }
 function invitar(id){
   const u=(USR.usuarios||[]).find(x=>x.id===id); if(!u) return;
   modal('Enviar el enlace a '+u.nombre,`<p class="muted" style="margin-top:0">Con este enlace la persona entra directamente, sin cuenta de Google.</p>
@@ -821,6 +842,192 @@ function agregarUsuario(){
 }
 function quitarUsuario(id){ const u=(USR.usuarios||[]).find(x=>x.id===id); modal('Quitar acceso',`<p>¿Quitar el acceso de <b>${esc(u?u.nombre:'')}</b>?</p><p class="muted">Su enlace dejará de funcionar de inmediato.</p>`,`<button class="btn sec" onclick="cerrar()">Cancelar</button><button class="btn peligro" onclick="cerrar();quitarUsuario2('${jsq(id)}')">Quitar acceso</button>`); }
 function quitarUsuario2(id){ google.script.run.withSuccessHandler(l=>{ USR.usuarios=l; toast('Acceso quitado.'); render(false); }).withFailureHandler(x=>toast('No se pudo quitar: '+(x&&x.message||x))).quitarAcceso(TOKEN,id); }
+
+/* ---------- Cuenta: Titular / Usuario, instalación y app instalable (v11) ---------- */
+const SRV_VERSION = 11;
+const ESTATICA = !!(window.CC && !CC.android);
+const SIN_CUENTA = ESTATICA && !TOKEN;
+let PROMPT_INST = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); PROMPT_INST = e; if(location.hash.includes('/cuenta')||SIN_CUENTA) (SIN_CUENTA?bienvenida():render(false)); });
+window.addEventListener('appinstalled', () => { PROMPT_INST = null; toast('App instalada. Ábrala desde su pantalla de inicio.'); });
+const enApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const APP_URL = () => location.origin + location.pathname;
+
+/** Lee un enlace personal (o la clave sola) y devuelve {s,k} o null. */
+function leerEnlace(t){
+  t = String(t||'').trim(); if(!t) return null;
+  if(/^[A-Za-z0-9]{32,100}$/.test(t)) return {k:t, s:''};
+  const m = t.match(/https?:\/\/\S+/g) || [];
+  for(const x of m){ try{
+    const u = new URL(x), k = (u.searchParams.get('k')||'').replace(/[^A-Za-z0-9]/g,'');
+    if(k.length < 20) continue;
+    let s = u.searchParams.get('s')||'';
+    if(!/^[A-Za-z0-9_-]{20,150}$/.test(s)){ const g = /\/macros\/s\/([A-Za-z0-9_-]{20,150})\/exec/.exec(u.pathname); s = g ? g[1] : ''; }
+    return {k, s};
+  }catch(e){} }
+  return null;
+}
+function entrarCon(texto){
+  const r = leerEnlace(texto);
+  if(!r){ toast('Ese enlace no es válido. Debe llevar ?k= al final.'); return; }
+  location.href = APP_URL() + '?' + (r.s ? 's=' + r.s + '&' : '') + 'k=' + r.k;
+}
+function salirCuenta(confirmado){
+  if(!confirmado){ modal('Salir de esta cuenta',`<p>Se borrará de este equipo la copia local y el enlace. Los datos siguen a salvo en el Google Drive del titular.</p><p class="muted">Para volver a entrar necesitará su enlace personal.</p>`,`<button class="btn sec" onclick="cerrar()">Cancelar</button><button class="btn peligro" onclick="salirCuenta(true)">Salir</button>`); return; }
+  try{ localStorage.removeItem('cc_cuenta'); localStorage.removeItem(KEY); localStorage.removeItem('cc_instalando'); }catch(e){}
+  location.href = APP_URL();
+}
+async function instalarApp(){
+  if(PROMPT_INST){ PROMPT_INST.prompt(); try{ await PROMPT_INST.userChoice; }catch(e){} PROMPT_INST = null; render(false); return; }
+  modal('Instalar la app',`<div class="acciones-rap" style="pointer-events:none">
+    <button><span class="ic">${ico('descarga')}</span><span>Android (Chrome)<small>Menú ⋮ › «Instalar app» o «Agregar a la pantalla principal»</small></span></button>
+    <button><span class="ic">${ico('descarga')}</span><span>iPhone / iPad (Safari)<small>Botón Compartir › «Agregar a inicio». Luego abra la app y pegue su enlace una vez.</small></span></button>
+    <button><span class="ic">${ico('descarga')}</span><span>Computadora (Chrome o Edge)<small>Icono de instalar a la derecha de la barra de direcciones</small></span></button></div>`,`<button class="btn sec" onclick="cerrar()">Entendido</button>`);
+}
+function tarjetaInstalar(){
+  if(enApp()) return `<div class="alerta ok">${ico('check')}<div>Está usando la app instalada.</div></div>`;
+  return `<div class="tarjeta"><div class="cab"><h3>${ico('descarga')} Instalar la app</h3></div><div class="cuerpo">
+    <p class="muted" style="margin-top:0">Queda como una app más en su celular o computadora, con su propio icono y sin la barra del navegador.</p>
+    <button class="btn" onclick="instalarApp()">${ico('descarga')} Instalar Control de Casos</button></div></div>`;
+}
+
+/* Pantalla de inicio: Titular o Usuario */
+function bienvenida(){
+  SYNC.on = false; estadoSync('','');
+  $('#side').innerHTML=''; $('#bnav').innerHTML=''; $('#fab').style.display='none';
+  $('#usr').textContent=''; $('#avatar').textContent='·';
+  $('#main').innerHTML=`<div class="vista" style="max-width:640px;margin:10px auto 0">
+   <div style="text-align:center;margin:8px 0 18px"><div class="sello" style="width:56px;height:56px;margin:0 auto 10px;font-size:20px">CC</div>
+    <h1 class="tit" style="font-size:24px">Control de Casos</h1><p class="sub" style="margin:0">Causas, actuaciones y plazos procesales, sincronizados en Google Drive.</p></div>
+   <p style="font-weight:700;margin:0 0 8px">¿Cómo va a usar la app?</p>
+   <div class="tarjeta"><div class="cab"><h3>${ico('llave')} Soy titular</h3></div><div class="cuerpo">
+     <p class="muted" style="margin-top:0">Crea su cuenta con su cuenta de Google. Sus casos se guardan en <b>su</b> Google Drive y los plazos pasan solos a <b>su</b> Google Calendar. Después puede invitar a otras personas.</p>
+     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="asistenteTitular()">${ico('mas')} Crear mi cuenta con Google</button>
+     <button class="btn sec" onclick="pegarEnlace(true)">Ya tengo cuenta</button></div></div></div>
+   <div class="tarjeta"><div class="cab"><h3>${ico('usuarios')} Soy usuario de una cuenta existente</h3></div><div class="cuerpo">
+     <p class="muted" style="margin-top:0">No necesita cuenta de Google, solo internet. Pegue el enlace de invitación que le envió el titular.</p>
+     <form style="display:flex;gap:8px;flex-wrap:wrap" onsubmit="event.preventDefault();entrarCon($('#bE').value)"><input id="bE" placeholder="Pegue aquí su enlace de invitación" style="flex:1;min-width:220px" autocomplete="off"><button class="btn">${ico('chev')} Entrar</button></form>
+   </div></div>
+   ${enApp()?'':`<p style="text-align:center"><button class="btn sec min" onclick="instalarApp()">${ico('descarga')} Instalar la app en este equipo</button></p>`}
+  </div>`;
+}
+function pegarEnlace(titular){
+  modal(titular?'Entrar como titular':'Entrar con mi enlace',`<p class="muted" style="margin-top:0">${titular?'Pegue su enlace de titular. Si no lo tiene a mano, está en su Google Drive, carpeta «Respaldos control de casos», archivo «Mi enlace de titular».':'Pegue el enlace que le envió el titular.'}</p>
+   <textarea id="pE" rows="3" style="width:100%" placeholder="https://…?k=…"></textarea>`,`<button class="btn sec" onclick="cerrar()">Cancelar</button><button class="btn" onclick="entrarCon($('#pE').value)">Entrar</button>`);
+  setTimeout(()=>{ const t=$('#pE'); if(t) t.focus(); },200);
+}
+
+/* Google: permiso para crear/actualizar el servidor en la cuenta del titular */
+const ALC_SCRIPT = 'https://www.googleapis.com/auth/script.projects https://www.googleapis.com/auth/script.deployments';
+function cargarGIS(){
+  return new Promise((ok,ko)=>{
+    if(window.google && google.accounts && google.accounts.oauth2) return ok();
+    const s=document.createElement('script'); s.src='https://accounts.google.com/gsi/client'; s.async=true;
+    s.onload=()=> (window.google&&google.accounts&&google.accounts.oauth2) ? ok() : ko(new Error('Google no respondió.'));
+    s.onerror=()=>ko(new Error('No se pudo conectar con Google. Revise su internet.'));
+    document.head.appendChild(s);
+  });
+}
+async function permisoGoogle(){
+  if(!window.CC || !CC.cliente) throw new Error('NO_CLIENTE');
+  await cargarGIS();
+  return new Promise((ok,ko)=>{
+    const c = google.accounts.oauth2.initTokenClient({ client_id: CC.cliente, scope: ALC_SCRIPT,
+      callback: r => r && r.access_token ? ok(r.access_token) : ko(new Error((r&&r.error)||'Permiso no concedido.')),
+      error_callback: e => ko(new Error(e && e.type==='popup_closed' ? 'Se cerró la ventana de Google antes de terminar.' : 'Google no dio el permiso.')) });
+    c.requestAccessToken();
+  });
+}
+async function apiScript(tok, metodo, ruta, cuerpo){
+  const r = await fetch('https://script.googleapis.com/v1/'+ruta, { method: metodo, headers: { Authorization: 'Bearer '+tok, 'Content-Type': 'application/json' }, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok){ const m = (j.error && j.error.message) || ('HTTP '+r.status); const e = new Error(m); e.apiOff = /has not enabled the Apps Script API|usersettings|Apps Script API/i.test(m) && r.status===403; throw e; }
+  return j;
+}
+async function archivosServidor(){
+  const [gs, man] = await Promise.all(['servidor/Codigo.gs','servidor/appsscript.json'].map(f => fetch(f,{cache:'no-store'}).then(r => { if(!r.ok) throw new Error('No se encontró '+f); return r.text(); })));
+  return { files: [ { name: 'Codigo', type: 'SERVER_JS', source: gs }, { name: 'appsscript', type: 'JSON', source: man } ] };
+}
+/** Sube el código, crea una versión y la publica (misma implementación si ya existe). */
+async function publicarServidor(tok, scriptId, despliegue, nota){
+  await apiScript(tok,'PUT','projects/'+scriptId+'/content', await archivosServidor());
+  const v = await apiScript(tok,'POST','projects/'+scriptId+'/versions',{ description: nota });
+  const conf = { versionNumber: v.versionNumber, manifestFileName: 'appsscript', description: nota };
+  if(despliegue){ await apiScript(tok,'PUT','projects/'+scriptId+'/deployments/'+despliegue,{ deploymentConfig: conf }); return despliegue; }
+  const d = await apiScript(tok,'POST','projects/'+scriptId+'/deployments', conf);
+  return d.deploymentId;
+}
+function pasosAsistente(lineas){ return lineas.map(([e,t])=>`<div style="display:flex;gap:10px;align-items:center;margin:6px 0">${e==='ok'?`<span style="color:var(--verde)">${ico('check')}</span>`:e==='run'?`<span style="color:var(--info)">${ico('reloj')}</span>`:`<span style="color:#b0bec5">${ico('chev')}</span>`}<span>${t}</span></div>`).join(''); }
+function asistenteTitular(){
+  if(!window.CC || !CC.cliente){
+    modal('Crear mi cuenta',`<div class="alerta adv">${ico('alerta')}<div>La creación automática de cuentas todavía no está activada en esta página.</div></div><p class="muted">Mientras tanto, la cuenta se puede montar a mano con el kit (pegar el servidor en Apps Script y publicarlo, unos 20 minutos).</p>`,`<button class="btn sec" onclick="cerrar()">Entendido</button>`); return;
+  }
+  modal('Crear mi cuenta de titular',`<p style="margin-top:0">Vamos a crear su servidor privado dentro de <b>su</b> cuenta de Google. Usted es el único dueño: ahí quedan sus casos (Drive) y sus plazos (Calendar).</p>
+   ${pasosAsistente([['', '1. Elegir su cuenta de Google y dar permiso para crear el servidor'],['','2. Crear y publicar el servidor (automático)'],['','3. Autorizar Drive y Calendar y entrar']])}
+   <p class="muted small">Google puede mostrar «Google no verificó esta app». Es normal en apps privadas: pulse <b>Configuración avanzada</b> › <b>Ir a…</b> › <b>Permitir</b>.</p>`,
+   `<button class="btn sec" onclick="cerrar()">Cancelar</button><button class="btn" id="bInst" onclick="crearServidor()">Continuar con Google</button>`);
+}
+async function crearServidor(){
+  const cuerpo = $('#modal .mcuerpo'), pie = $('#modal .pie');
+  const ver = (paso, extra) => { cuerpo.innerHTML = pasosAsistente([[paso>1?'ok':'run','1. Permiso de Google'],[paso>2?'ok':paso===2?'run':'','2. Crear y publicar el servidor'],[paso===3?'run':'','3. Autorizar Drive y Calendar y entrar']]) + (extra||''); };
+  let est = {}; try{ est = JSON.parse(localStorage.getItem('cc_instalando')||'{}'); }catch(e){}
+  try{
+    ver(1); pie.innerHTML = '';
+    const tok = await permisoGoogle();
+    ver(2);
+    if(!est.script){ const p = await apiScript(tok,'POST','projects',{ title: 'Control de Casos · servidor' }); est.script = p.scriptId; localStorage.setItem('cc_instalando', JSON.stringify(est)); }
+    if(!est.dep){ est.dep = await publicarServidor(tok, est.script, '', 'Control de Casos v'+SRV_VERSION); localStorage.setItem('cc_instalando', JSON.stringify(est)); }
+    pasoAutorizar(est);
+  }catch(e){
+    if(e.message==='NO_CLIENTE') return asistenteTitular();
+    const off = e.apiOff;
+    ver(est.script?2:1, off
+      ? `<div class="alerta adv">${ico('alerta')}<div><b>Falta un interruptor de Google (solo una vez).</b><br>Abra <a href="https://script.google.com/home/usersettings" target="_blank" rel="noopener">script.google.com/home/usersettings</a>, active <b>«API de Google Apps Script»</b> y vuelva aquí.</div></div>`
+      : `<div class="alerta">${ico('alerta')}<div>${esc(e.message||e)}</div></div>`);
+    pie.innerHTML = `<button class="btn sec" onclick="cerrar()">Cerrar</button><button class="btn" onclick="crearServidor()">Reintentar</button>`;
+  }
+}
+function urlInstalar(dep){ return 'https://script.google.com/macros/s/'+dep+'/exec?instalar=1&s='+encodeURIComponent(dep)+'&app='+encodeURIComponent(APP_URL()); }
+function pasoAutorizar(est){
+  const cuerpo = $('#modal .mcuerpo'), pie = $('#modal .pie');
+  cuerpo.innerHTML = pasosAsistente([['ok','1. Permiso de Google'],['ok','2. Servidor creado y publicado'],['run','3. Autorizar Drive y Calendar y entrar']]) +
+   `<p>Último paso: abra su servidor y acepte los permisos de <b>Drive</b> y <b>Calendar</b>. Al terminar verá «Su cuenta está lista» y el botón para entrar.</p>
+    <p class="muted small">Si Google no le pide permisos, abra <a href="https://script.google.com/d/${esc(est.script)}/edit" target="_blank" rel="noopener">su servidor en el editor</a>, elija la función <b>autorizar</b>, pulse <b>Ejecutar</b> y copie el enlace del registro.</p>
+    <label for="pE">¿Ya tiene su enlace de titular? Péguelo aquí para entrar:</label><textarea id="pE" rows="2" style="width:100%" placeholder="https://…?s=…&k=…"></textarea>`;
+  pie.innerHTML = `<a class="btn" href="${esc(urlInstalar(est.dep))}" target="_blank" rel="noopener">${ico('llave')} Autorizar y terminar</a><button class="btn sec" onclick="entrarCon($('#pE').value)">Entrar con el enlace</button>`;
+}
+
+/* Sistema › Mi cuenta */
+function vCuenta(){
+  const cab = `<div class="migas">Sistema › <b>Mi cuenta</b></div><h1 class="tit">Mi cuenta</h1>`;
+  if(!ESTATICA) return cab+'<div class="alerta info">Esta opción está en la app instalable.</div>';
+  const sv = USR.servidor || null, viejo = sv && sv.version < SRV_VERSION;
+  return cab+`<p class="sub">${USR.dueno?'Usted es el <b>titular</b> de esta cuenta.':'Usted es <b>usuario</b> de esta cuenta'+(USR.nombre?' ('+esc(USR.nombre)+')':'')+'.'}</p>
+  ${tarjetaInstalar()}
+  ${USR.dueno?`<div class="tarjeta"><div class="cab"><h3>${ico('nube')} Su servidor</h3>${sv?`<span class="chip ${viejo?'naranja':'verde'}">versión ${esc(sv.version)}</span>`:''}</div><div class="cuerpo">
+    <p class="muted" style="margin-top:0">Es el programa que vive en su cuenta de Google y guarda los datos en su Drive. ${viejo?'<b>Hay una versión nueva ('+SRV_VERSION+').</b>':'Está al día.'}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+     ${viejo&&CC.cliente&&sv.despliegue?`<button class="btn" onclick="actualizarServidor()">${ico('nube')} Actualizar servidor</button>`:''}
+     ${sv&&sv.despliegue?`<a class="btn sec" href="${esc(urlInstalar(sv.despliegue))}" target="_blank" rel="noopener">${ico('llave')} Dar permisos al servidor</a>`:''}
+     <a class="btn sec" href="#/usuarios">${ico('usuarios')} Invitar usuarios</a></div>
+  </div></div>`:''}
+  <div class="tarjeta"><div class="cab"><h3>${ico('x')} Este equipo</h3></div><div class="cuerpo">
+    <p class="muted" style="margin-top:0">Si este equipo no es suyo o va a entrar con otra cuenta, salga. Los datos siguen en el Drive del titular.</p>
+    <button class="btn sec" onclick="salirCuenta()">Salir de esta cuenta</button></div></div>`;
+}
+async function actualizarServidor(){
+  const sv = USR.servidor; if(!sv) return;
+  toast('Pidiendo permiso a Google…');
+  try{
+    const tok = await permisoGoogle();
+    toast('Actualizando su servidor…');
+    await publicarServidor(tok, sv.script, sv.despliegue, 'Control de Casos v'+SRV_VERSION);
+    toast('Servidor actualizado.'); setTimeout(cargarUsuario, 1500);
+  }catch(e){
+    if(e.apiOff) modal('Falta un interruptor de Google',`<p>Abra <a href="https://script.google.com/home/usersettings" target="_blank" rel="noopener">script.google.com/home/usersettings</a>, active <b>«API de Google Apps Script»</b> y pulse otra vez «Actualizar servidor».</p>`,`<button class="btn sec" onclick="cerrar()">Entendido</button>`);
+    else toast('No se pudo actualizar: '+(e.message||e));
+  }
+}
 
 /* ---------- Google Calendar ---------- */
 function vCalendario(){
@@ -928,6 +1135,7 @@ function go(r){ if(location.hash==='#'+r) render(true); else location.hash=r; }
 function contar(){ if(!ANIM) { document.querySelectorAll('[data-n]').forEach(el=>el.textContent=el.dataset.n); return; }
   document.querySelectorAll('[data-n]').forEach(el=>{ const n=+el.dataset.n, t0=performance.now(); const f=t=>{ const k=Math.min(1,(t-t0)/600); el.textContent=Math.round(n*(1-Math.pow(1-k,3))); if(k<1) requestAnimationFrame(f); }; requestAnimationFrame(f); }); }
 function render(anim){
+  if(SIN_CUENTA){ bienvenida(); return; }
   if(SYNC.bloq){ sinAcceso(); return; }
   const h=location.hash.slice(1)||'/panel'; const [ruta,qs]=h.split('?'); const q=Object.fromEntries(new URLSearchParams(qs||''));
   const s=ruta.split('/').filter(Boolean).map(decodeURIComponent);
@@ -946,6 +1154,7 @@ function render(anim){
     case 'respaldo': html=vRespaldo(); break;
     case 'usuarios': html=vUsuarios(); break;
     case 'calendario': html=vCalendario(); break;
+    case 'cuenta': html=vCuenta(); break;
     default: html=vPanel();
   }
   const y=window.scrollY, m=$('#main');
@@ -965,7 +1174,7 @@ $('#menuBtn').onclick=abrirMenu; $('#veloSide').onclick=cerrarMenu;
 window.addEventListener('hashchange',()=>render(true));
 window.addEventListener('error',e=>{ try{ toast('Error: '+(e.message||'desconocido')); }catch(x){} });
 cargar(); render(true);
-if(SYNC.on){
+if(SYNC.on && !SIN_CUENTA){
   estadoSync('run','Conectando…'); cargarUsuario(); sincronizar();
   setInterval(()=>{ if(!document.hidden) sincronizar(); },45000);
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden) sincronizar(); });
