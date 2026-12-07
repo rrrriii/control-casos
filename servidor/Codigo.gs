@@ -192,8 +192,10 @@ function prepararCuenta_(s, app) {
   s = String(s || '');
   if (/^[A-Za-z0-9_-]{20,150}$/.test(s)) sp.setProperty('DESPLIEGUE_ID', s);
   app = String(app || '').trim().split('?')[0].split('#')[0];
-  if (!/^(https:\/\/[^\s<>"']+|http:\/\/localhost(:\d+)?\/[^\s<>"']*)$/.test(app)) app = sp.getProperty('APP_URL') || APP_DEFECTO;
-  sp.setProperty('APP_URL', app);
+  if (!app && !sp.getProperty('APP_URL')) app = 'PROPIO';
+  if (app === 'PROPIO') { /* la app la sirve este mismo servidor */ }
+  else if (!/^(https:\/\/[^\s<>"']+|http:\/\/localhost(:\d+)?\/[^\s<>"']*)$/.test(app)) app = sp.getProperty('APP_URL') || APP_DEFECTO;
+  if (app !== 'PROPIO') sp.setProperty('APP_URL', app);
   archivo_(); carpeta_();
   var tk = tokenTitular_(), enlace = enlace_(tk);
   if (sp.getProperty('CAL_ON') === null) sp.setProperty('CAL_ON', '1');
@@ -205,6 +207,52 @@ function prepararCuenta_(s, app) {
     if (it.hasNext()) it.next().setContent(txt); else c.createFile(nombre, txt, 'text/plain');
   } catch (e) {}
   return enlace;
+}
+
+/* ---------- Cuenta autónoma desde la plantilla (sin ninguna página externa) ----------
+ * 1) Haga una copia de la plantilla «Control de Casos · servidor» (o pegue este código en un proyecto nuevo).
+ * 2) Elija la función «instalar», pulse Ejecutar y acepte los permisos.
+ * Se publica solo como aplicación web en SU cuenta y el registro muestra SU enlace de titular.
+ * Volver a ejecutarla después de pegar código nuevo = «Nueva versión» de la misma implementación.
+ */
+function instalar() {
+  CalendarApp.getDefaultCalendar(); DriveApp.getRootFolder();
+  var sp = props_(), dep = sp.getProperty('DESPLIEGUE_ID') || '', url = '';
+  try {
+    dep = publicarme_(dep);
+    sp.setProperty('DESPLIEGUE_ID', dep);
+    url = 'https://script.google.com/macros/s/' + dep + '/exec';
+  } catch (e) {
+    Logger.log('No se pudo publicar solo: ' + e.message + '\n\nHágalo a mano: Implementar › Nueva implementación › Aplicación web, ' +
+      '«Ejecutar como: Yo», «Quién tiene acceso: Cualquier usuario» › Implementar. Copie la URL que termina en /exec, ' +
+      'ábrala, vaya a Sistema › Usuarios y péguela en «Enlace de la aplicación».');
+    return;
+  }
+  sp.setProperty('BASE_URL', url);
+  sp.deleteProperty('APP_URL'); // la base de la app es este servidor
+  var enlace = prepararCuenta_(dep, '');
+  Logger.log('LISTO. Su app: ' + url + '\nSu enlace de titular (no lo comparta): ' + enlace +
+    '\nÁbralo en su celular y guárdelo en la pantalla de inicio. Para invitar: Sistema › Usuarios.');
+}
+
+/** Crea (o actualiza) la aplicación web de este proyecto con la API de Apps Script. */
+function publicarme_(dep) {
+  var id = ScriptApp.getScriptId(), base = 'https://script.googleapis.com/v1/projects/' + id;
+  var llamar = function (metodo, ruta, cuerpo) {
+    var r = UrlFetchApp.fetch(base + ruta, { method: metodo, contentType: 'application/json', muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, payload: cuerpo ? JSON.stringify(cuerpo) : undefined });
+    var j = {}; try { j = JSON.parse(r.getContentText() || '{}'); } catch (e) {}
+    if (r.getResponseCode() >= 300) {
+      var m = (j.error && j.error.message) || ('HTTP ' + r.getResponseCode());
+      if (/Apps Script API|usersettings/i.test(m)) m = 'Active «API de Google Apps Script» en https://script.google.com/home/usersettings y vuelva a ejecutar «instalar».';
+      throw new Error(m);
+    }
+    return j;
+  };
+  var v = llamar('post', '/versions', { description: 'Control de Casos v' + VERSION_SERVIDOR });
+  var conf = { versionNumber: v.versionNumber, manifestFileName: 'appsscript', description: 'Control de Casos v' + VERSION_SERVIDOR };
+  if (dep) { llamar('put', '/deployments/' + dep, { deploymentConfig: conf }); return dep; }
+  return llamar('post', '/deployments', conf).deploymentId;
 }
 
 /** Instalación manual o si Google no pidió permisos: ejecútela desde el editor y copie el enlace del registro. */
