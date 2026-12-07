@@ -343,7 +343,7 @@ const SEED = {"version": 2, "casos": [], "actuaciones": [], "plazosRef": [{"mate
 const CAMPOS = {"PF": ["Cliente", "Representamos a", "Contraparte", "Delito (tipo y artículo)", "CUD / N.° caso fiscal", "Fiscal y división", "Juez de Instrucción (control)", "Fecha denuncia / querella", "Notif. imputación formal", "Medidas cautelares", "Etapa actual", "Estado", "Notas / estrategia"], "PJ": ["Cliente", "Representamos a", "Contraparte", "Delito (tipo y artículo)", "Tipo de acción", "NUREJ / CUD", "Juzgado / Tribunal y expediente", "Juez / Presidente", "Medidas cautelares", "Etapa actual", "Estado", "Notas / estrategia"], "CI": ["Cliente", "Representamos a", "Contraparte", "Tipo de proceso", "Objeto / pretensión", "NUREJ", "Juzgado y expediente", "Juez", "Abogado contrario", "Etapa actual", "Estado", "Notas / estrategia"], "FA": ["Cliente", "Representamos a", "Contraparte", "Asunto", "Tipo de proceso", "NUREJ", "Juzgado y expediente", "Juez", "Abogado contrario", "Etapa actual", "Estado", "Notas / estrategia"], "LA": ["Cliente", "Representamos a", "Contraparte", "Asunto", "Instancia", "N.° de caso / NUREJ", "Juzgado / Jefatura", "Monto reclamado (Bs)", "Abogado contrario", "Etapa actual", "Estado", "Notas / estrategia"]};
 const LISTAS = {"Estado": ["Activo", "En espera", "Concluido", "Archivado"], "Plazo": ["Pendiente", "Cumplido", "No aplica"], "TipoAct": ["Escrito / memorial", "Audiencia", "Notificación", "Resolución", "Requerimiento fiscal", "Diligencia", "Plazo procesal", "Reunión con el cliente", "Otro"], "CalidadPenal": ["Víctima / denunciante", "Querellante", "Imputado / denunciado", "Acusado", "Tercero"], "CalidadCivil": ["Demandante", "Demandado", "Tercero", "Solicitante", "Por confirmar"], "CalidadLab": ["Trabajador", "Empleador", "Demandado", "Demandante"], "EtapaMP": ["Por presentar", "Denuncia / querella presentada", "Investigación preliminar", "Rechazo y objeción (arts. 304-305)", "Imputación formal (art. 302)", "Etapa preparatoria", "Excepciones / incidentes (art. 314)", "Salida alternativa", "Requerimiento conclusivo (art. 323)", "Sobreseimiento e impugnación", "Acusación presentada (pasa a juzgado)", "Archivo"], "Cautelar": ["Ninguna", "Medidas sustitutivas", "Detención domiciliaria", "Detención preventiva"], "Accion": ["Pública", "Privada", "Pública a instancia de parte"], "EtapaPJ": ["Por presentar", "Conciliación (acción privada, art. 377)", "Preparación de juicio (art. 340)", "Juicio oral", "Sentencia", "Apelación restringida", "Casación", "Ejecución de sentencia", "Concluido"], "TipoCivil": ["Ordinario", "Extraordinario", "Monitorio", "Ejecutivo", "Coactivo civil", "Voluntario", "Conciliación previa", "Medida preparatoria / cautelar", "Otro"], "EtapaCivil": ["Por presentar", "Conciliación previa", "Demanda presentada", "Admisión y citación", "Contestación / excepciones", "Audiencia preliminar", "Audiencia complementaria", "Sentencia", "Apelación", "Casación", "Ejecución", "Concluido"], "TipoFam": ["Divorcio / desvinculación", "Unión libre", "Asistencia familiar", "Guarda / tenencia", "Filiación", "Régimen de visitas", "Medidas de protección", "Otro"], "ProcFam": ["Ordinario", "Extraordinario", "Resolución inmediata", "Voluntario"], "EtapaFam": ["Por presentar", "Demanda presentada", "Admisión y citación", "Contestación", "Audiencia", "Sentencia", "Apelación", "Casación", "Ejecución", "Concluido"], "InstLab": ["Jefatura / Ministerio de Trabajo", "Juzgado de Trabajo y Seguridad Social", "Sala Social (apelación)", "Tribunal Supremo"], "TipoLab": ["Beneficios sociales", "Reincorporación", "Accidente de trabajo", "Inexistencia de relación laboral", "Otro"], "EtapaLab": ["Citación ante Jefatura de Trabajo", "Audiencia de conciliación (Jefatura)", "Por presentar demanda", "Demanda presentada", "Contestación", "Periodo de prueba", "Sentencia", "Apelación", "Casación", "Ejecución", "Concluido"], "Prefijo": ["PF", "PJ", "CI", "FA", "LA"], "Materia": ["Penal – Ministerio Público", "Penal – Juzgados", "Civil", "Familiar", "Laboral"]};
 const KEY = 'control_casos_ricardo_v1';
-const VERSION = 9;
+const VERSION = 10;
 const TOKEN = (new URLSearchParams(location.search).get('k')||'').replace(/[^A-Za-z0-9]/g,'');
 
 const MAT = {
@@ -514,7 +514,7 @@ function menu(r){
     '<h4>Casos</h4>'+it('/casos','carpeta','Todos los casos',DB.casos.filter(activo).length)+Object.keys(MAT).map(mat).join('')+
     `<a href="#/nuevo" class="${on('/nuevo')}">${ico('mas')}<span>Registrar caso</span></a>`+
     '<h4>Registro</h4>'+it('/actuaciones','lista','Actuaciones')+it('/referencia','libro','Plazos de referencia')+
-    '<h4>Sistema</h4>'+it('/respaldo','disco','Respaldo de datos')+(SYNC.on?it('/usuarios','usuarios','Usuarios'):'');
+    '<h4>Sistema</h4>'+it('/respaldo','disco','Respaldo de datos')+(SYNC.on?it('/calendario','agenda','Google Calendar')+it('/usuarios','usuarios','Usuarios'):'');
   const b = (h,i,t,bd) => `<a href="#${h}" class="${on(h)||(h==='/casos'&&(r.startsWith('/caso/')||r.startsWith('/nuevo')||r.startsWith('/editar'))?'on':'')}">${ico(i)}<span>${t}</span>${bd?`<span class="bd">${bd}</span>`:''}</a>`;
   $('#bnav').innerHTML = b('/panel','panel','Inicio')+b('/agenda','agenda','Agenda',urg)+b('/casos','carpeta','Casos')+b('/actuaciones','lista','Actuaciones')+`<a href="javascript:void 0" onclick="abrirMenu()">${ico('menu')}<span>Más</span></a>`;
 }
@@ -593,7 +593,7 @@ function vAgenda(q){
   if(f==='7') lista=lista.filter(a=>a.vence&&dias(a.vence)<=7);
   const b=(v,t)=>`<button class="${v===f?'on':''}" onclick="go('/agenda?f=${v}')">${t}</button>`;
   return `<div class="migas">Bandeja › <b>Agenda de plazos</b></div>
-  <h1 class="tit">Agenda de plazos</h1><p class="sub">Toque el círculo verde para marcar un plazo como cumplido. Puede deshacerlo enseguida.</p>
+  <h1 class="tit">Agenda de plazos</h1><p class="sub">Toque el círculo verde para marcar un plazo como cumplido. Puede deshacerlo enseguida.${USR.cal&&USR.cal.on?` <a class="chip azul" href="#/calendario">${ico('check','width:12px;height:12px')} Se registran en Google Calendar</a>`:''}</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><div class="seg">${b('pend','Pendientes')}${b('7','Urgentes (7 días)')}${b('todos','Historial')}</div><button class="btn ocultar-movil" style="margin-left:auto" onclick="formAct(null,'',true)">${ico('mas')} Agendar plazo</button></div>
   <div class="tarjeta">${f==='todos'?listaPlazos(lista,true,false):listaPlazos(lista)}</div>`;
 }
@@ -822,6 +822,35 @@ function agregarUsuario(){
 function quitarUsuario(id){ const u=(USR.usuarios||[]).find(x=>x.id===id); modal('Quitar acceso',`<p>¿Quitar el acceso de <b>${esc(u?u.nombre:'')}</b>?</p><p class="muted">Su enlace dejará de funcionar de inmediato.</p>`,`<button class="btn sec" onclick="cerrar()">Cancelar</button><button class="btn peligro" onclick="cerrar();quitarUsuario2('${jsq(id)}')">Quitar acceso</button>`); }
 function quitarUsuario2(id){ google.script.run.withSuccessHandler(l=>{ USR.usuarios=l; toast('Acceso quitado.'); render(false); }).withFailureHandler(x=>toast('No se pudo quitar: '+(x&&x.message||x))).quitarAcceso(TOKEN,id); }
 
+/* ---------- Google Calendar ---------- */
+function vCalendario(){
+  if(!SYNC.on) return '<div class="alerta info">Google Calendar solo funciona en la versión sincronizada.</div>';
+  const c=USR.cal||{on:false,eventos:0,ultimo:'',error:'',nombre:'Plazos · Control de Casos'};
+  const cab=`<div class="migas">Sistema › <b>Google Calendar</b></div><h1 class="tit">Google Calendar</h1>`;
+  const que=`<p class="muted" style="margin-top:0">Cada plazo que se agenda aquí, desde la página o desde la app, y por cualquier usuario, se registra solo en el calendario <b>${esc(c.nombre)}</b> de la cuenta de Google del titular. Si el plazo cambia, el evento se corrige; si se marca cumplido, queda con ✓ en gris; si se borra, desaparece del calendario.</p>`;
+  if(!USR.dueno) return cab+`<div class="tarjeta"><div class="cuerpo">${c.on?`<div class="alerta info">${ico('check')}<div><b>Activado.</b> Los plazos que usted agende se registran automáticamente en el Google Calendar del titular.</div></div>`:`<p>El titular no activó el registro en Google Calendar.</p>`}${que}</div></div>`;
+  return cab+`<p class="sub">Registro automático de los plazos en su Google Calendar.</p>
+  ${c.error?`<div class="alerta">${ico('alerta')}<div><b>El calendario no se pudo actualizar.</b><br>${esc(c.error)}</div></div>`:''}
+  <div class="tarjeta"><div class="cab"><h3>${ico('agenda')} ${esc(c.nombre)}</h3><span class="chip ${c.on?'verde':'gris'}">${c.on?'Activado':'Desactivado'}</span></div><div class="cuerpo">
+    ${que}
+    ${c.on?`<p style="margin:0 0 12px"><b>${c.eventos}</b> plazo${c.eventos===1?'':'s'} en el calendario${c.ultimo?` · última actualización ${esc(c.ultimo)}`:''}.</p>`:''}
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${c.on
+      ?`<button class="btn" onclick="calAccion('ahora')">${ico('nube')} Actualizar ahora</button><a class="btn sec" href="https://calendar.google.com/" target="_blank" rel="noopener">${ico('agenda')} Abrir Google Calendar</a><button class="btn sec" onclick="calAccion('desactivar')">Desactivar</button>`
+      :`<button class="btn" onclick="calAccion('activar')">${ico('check')} Activar Google Calendar</button>`}</div>
+  </div></div>
+  <div class="tarjeta"><div class="cab"><h3>${ico('info')} Bueno saber</h3></div><div class="cuerpo muted">
+    <p style="margin-top:0">Los plazos pendientes llevan un aviso el día anterior (y una hora antes si tienen hora). Aparecen en Google Calendar de su celular y su computadora.</p>
+    <p>Para que un colega vea estos plazos en su propio Google Calendar, compártale el calendario desde Google Calendar › Configuración › <i>${esc(c.nombre)}</i> › Compartir con personas.</p>
+    <p style="margin-bottom:0">Si lo desactiva, los eventos ya creados se conservan. Para borrarlos, elimine ese calendario en Google Calendar.</p>
+  </div></div>`;
+}
+function calAccion(acc){
+  toast(acc==='desactivar'?'Desactivando…':'Actualizando Google Calendar… puede tardar unos segundos.');
+  google.script.run.withSuccessHandler(c=>{ USR.cal=c; render(false);
+    toast(c.error?'Google Calendar: revise el aviso en pantalla.':acc==='desactivar'?'Listo: ya no se enviarán plazos al calendario.':'Listo: '+c.eventos+' plazos en Google Calendar.'); })
+    .withFailureHandler(x=>toast('No se pudo: '+(x&&x.message||x))).calendario(TOKEN,acc);
+}
+
 /* ---------- Actuaciones y plazos ---------- */
 function formAct(id,cod,esPlazo){
   const a=id?DB.actuaciones.find(x=>x.id===id):{fecha:iso(hoy()),caso:cod||(CTX.caso||''),tipo:esPlazo?'Plazo procesal':'Escrito / memorial',desc:'',vence:'',hora:'',estado:esPlazo?'Pendiente':'No aplica'};
@@ -916,6 +945,7 @@ function render(anim){
     case 'referencia': html=vRef(); break;
     case 'respaldo': html=vRespaldo(); break;
     case 'usuarios': html=vUsuarios(); break;
+    case 'calendario': html=vCalendario(); break;
     default: html=vPanel();
   }
   const y=window.scrollY, m=$('#main');
